@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time cryptocurrency futures liquidation heatmap. Visualize liquidation clusters across Binance, Bybit, and OKX exchanges with live WebSocket data.">
+    <meta name="keywords" content="crypto, liquidation, heatmap, futures, trading, bitcoin, ethereum, binance, bybit, okx">
+    <meta name="author" content="CryptoLiqMap">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="CryptoLiqMap — Real-Time Liquidation Heatmap">
+    <meta property="og:description" content="Professional-grade cryptocurrency futures liquidation map with real-time data from multiple exchanges.">
+    <meta property="og:type" content="website">
+
+    <title>CryptoLiqMap — Real-Time Crypto Liquidation Heatmap</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- ═══ Header ═══ -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🔥</span>
+                <span class="logo-text">CryptoLiqMap</span>
+            </div>
+
+            <div class="header-divider"></div>
+
+            <!-- Symbol Selector -->
+            <div class="symbol-selector">
+                <div class="symbol-select" id="symbol-select">
+                    <span class="symbol-icon" id="symbol-icon">₿</span>
+                    <span class="symbol-name" id="symbol-name">BTC/USDT</span>
+                    <span class="symbol-arrow">▼</span>
+                </div>
+                <div class="symbol-dropdown" id="symbol-dropdown"></div>
+            </div>
+
+            <!-- Timeframe Bar -->
+            <div class="timeframe-bar" id="timeframe-bar"></div>
+
+            <!-- Leverage -->
+            <div class="leverage-section">
+                <span class="leverage-label">Leverage</span>
+                <div class="leverage-bar" id="leverage-bar"></div>
+            </div>
+
+            <!-- Right Side -->
+            <div class="header-right">
+                <button class="fullscreen-btn" id="fullscreen-btn" title="Toggle fullscreen">⛶</button>
+            </div>
+        </header>
+
+        <!-- ═══ Main Layout ═══ -->
+        <div class="main-layout">
+            <!-- Chart Area -->
+            <div class="chart-area">
+                <div class="chart-container" id="chart-container">
+                    <canvas id="heatmap-canvas"></canvas>
+                    <canvas id="chart-canvas"></canvas>
+                </div>
+
+                <!-- Bottom Controls -->
+                <div class="bottom-controls">
+                    <div class="exchange-toggles">
+                        <button class="exchange-btn active" id="exchange-binance">
+                            <span class="status-dot connected" id="status-binance"></span>
+                            Binance
+                        </button>
+                        <button class="exchange-btn active" id="exchange-bybit">
+                            <span class="status-dot" id="status-bybit"></span>
+                            Bybit
+                        </button>
+                        <button class="exchange-btn active" id="exchange-okx">
+                            <span class="status-dot" id="status-okx"></span>
+                            OKX
+                        </button>
+                    </div>
+
+                    <div class="ratio-bar-container">
+                        <span class="ratio-label long">Longs</span>
+                        <div class="ratio-bar">
+                            <div class="ratio-bar-long" id="stat-long-bar"></div>
+                            <div class="ratio-bar-short" id="stat-short-bar"></div>
+                        </div>
+                        <span class="ratio-label short">Shorts</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Sidebar ═══ -->
+            <aside class="sidebar">
+                <!-- Stats Panel -->
+                <div class="stats-panel">
+                    <div class="stats-header">
+                        <span class="stats-header-icon">📊</span>
+                        Statistics
+                    </div>
+
+                    <div class="stat-row">
+                        <span class="stat-label">Price</span>
+                        <span class="stat-value highlight" id="stat-price">$—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">24h Change</span>
+                        <span class="stat-value" id="stat-change">—%</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Open Interest</span>
+                        <span class="stat-value accent" id="stat-oi">$—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">24h Volume</span>
+                        <span class="stat-value" id="stat-volume">$—</span>
+                    </div>
+
+                    <div class="stat-divider"></div>
+
+                    <div class="stat-row">
+                        <span class="stat-label">Max Single Liq</span>
+                        <span class="stat-value highlight" id="stat-max-liq">$—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Total Events</span>
+                        <span class="stat-value" id="stat-total-events">0</span>
+                    </div>
+
+                    <!-- Long/Short Liq Stats -->
+                    <div class="liq-stats">
+                        <div class="liq-stat-box long">
+                            <div class="liq-stat-label">Longs Liq</div>
+                            <div class="liq-stat-value" id="stat-long-liq">$0</div>
+                            <div class="liq-stat-count" id="stat-long-count">0 events</div>
+                        </div>
+                        <div class="liq-stat-box short">
+                            <div class="liq-stat-label">Shorts Liq</div>
+                            <div class="liq-stat-value" id="stat-short-liq">$0</div>
+                            <div class="liq-stat-count" id="stat-short-count">0 events</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liquidation Feed -->
+                <div class="feed-panel">
+                    <div class="feed-header">
+                        <span class="feed-header-icon">⚡</span>
+                        Live Liquidations
+                    </div>
+                    <div class="feed-list" id="liquidation-feed">
+                        <div class="feed-empty">
+                            <div class="feed-empty-icon">📡</div>
+                            <div class="feed-empty-text">Waiting for liquidation events...</div>
+                            <div class="feed-empty-text" style="font-size:10px; color:var(--text-dimmed)">Real-time data from Binance, Bybit & OKX</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gradient Legend -->
+                <div class="gradient-legend">
+                    <div class="gradient-legend-label">Liquidation Intensity</div>
+                    <div class="gradient-bar"></div>
+                    <div class="gradient-labels">
+                        <span>Low</span>
+                        <span>Medium</span>
+                        <span>High</span>
+                        <span>Extreme</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- App Script (ES Module) -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
